@@ -1,5 +1,22 @@
 import type { Difficulty, TaskId } from "../types";
 
+export const currentCourseDay = 2 as const;
+
+export const courseDays = [
+  {
+    day: 1,
+    title: "启动第一个仿真",
+    subtitle: "认识技术栈与最小仿真循环",
+    status: "completed" as const,
+  },
+  {
+    day: 2,
+    title: "生成第一个物体",
+    subtitle: "USD Stage、Prim 与配置驱动生成",
+    status: "current" as const,
+  },
+];
+
 export const taskIds: TaskId[] = [
   "mental-model",
   "activate-env",

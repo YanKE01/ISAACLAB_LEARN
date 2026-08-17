@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { difficultyLabels, missionSteps, quizAnswers, taskIds } from "./data/day01";
+import { courseDays, currentCourseDay, difficultyLabels, missionSteps, quizAnswers, taskIds } from "./data/day01";
 import { useCourseProgress } from "./hooks/useCourseProgress";
+import Day02 from "./pages/Day02";
 import type { Difficulty, TaskId } from "./types";
 
 const repoPath = "/home/yanke/IsaacLab";
@@ -18,14 +19,58 @@ function ArrowIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>;
 }
 
-function Header({ dark, onTheme }: { dark: boolean; onTheme: () => void }) {
+type CourseDay = 1 | 2;
+
+function DaySwitcher({ activeDay, onSelectDay }: { activeDay: CourseDay; onSelectDay: (day: CourseDay) => void }) {
+  const [open, setOpen] = useState(false);
+  const switcherRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!switcherRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+
+  return (
+    <div className="day-switcher" ref={switcherRef}>
+      <button className="day-switcher-trigger" type="button" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((value) => !value)}>
+        <span>课程日历</span><b>DAY {String(activeDay).padStart(2, "0")}</b><i aria-hidden="true">⌄</i>
+      </button>
+      <div className={`day-menu ${open ? "open" : ""}`} aria-hidden={!open}>
+        <div className="day-menu-head"><div><span>COURSE DAYS</span><b>课程日历</b></div><small>2 DAYS 已解锁</small></div>
+        <div className="day-menu-list">
+          {courseDays.map((item) => (
+            <button className={`day-menu-item ${activeDay === item.day ? "current" : ""} ${item.status}`} type="button" onClick={() => { onSelectDay(item.day as CourseDay); setOpen(false); }} key={item.day}>
+              <span className="day-index">{String(item.day).padStart(2, "0")}</span>
+              <span><b>{item.title}</b><small>{item.subtitle}</small></span>
+              <em>{activeDay === item.day ? "正在查看" : item.status === "completed" ? "已完成" : "继续学习"}</em>
+            </button>
+          ))}
+        </div>
+        <p className="day-menu-foot">后续 Day 会在完成学习复盘后逐步加入，不预先堆满课程。</p>
+      </div>
+    </div>
+  );
+}
+
+function Header({ dark, activeDay, onTheme, onSelectDay }: { dark: boolean; activeDay: CourseDay; onTheme: () => void; onSelectDay: (day: CourseDay) => void }) {
   return (
     <header className="topbar">
-      <a className="brand" href="#top"><Logo /><span>ISAAC LAB <b>学习舱</b></span></a>
-      <nav aria-label="主导航"><a href="#overview">今日路线</a><a href="#lesson">开始学习</a><a href="#debrief">学习复盘</a></nav>
-      <button className="icon-button" onClick={onTheme} type="button" aria-label="切换深浅色主题">
-        {dark ? "☀" : "◐"}
-      </button>
+      <a className="brand" href="#top"><Logo /><span>ISAAC LAB <b>学习</b></span></a>
+      <nav aria-label="主导航"><a href="#lesson">学习内容</a><a href="#debrief">学习复盘</a></nav>
+      <div className="topbar-actions">
+        <DaySwitcher activeDay={activeDay} onSelectDay={onSelectDay} />
+        <button className="icon-button" onClick={onTheme} type="button" aria-label="切换深浅色主题">{dark ? "☀" : "◐"}</button>
+      </div>
     </header>
   );
 }
@@ -45,8 +90,8 @@ function Hero({ percentage }: { percentage: number }) {
     <section className="hero">
       <div className="hero-grid" /><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
       <div className="hero-content">
-        <p className="eyebrow"><span /> 自适应学习路径 · 第 1 天</p>
-        <h1>先让仿真<br /><em>真正跑起来。</em></h1>
+        <p className="eyebrow"><span /> CURRENT LESSON · 当前课程</p>
+        <h1><span className="day-heading"><b>DAY</b> 01 <small>第一天</small></span>先让仿真<br /><em>真正跑起来。</em></h1>
         <p className="hero-lead">不赶进度，不背 API。今天只建立一个可靠的最小闭环：认识 Isaac Lab、确认环境、启动空场景，并读懂仿真循环。</p>
         <div className="hero-actions">
           <a className="button primary" href="#lesson">开始 Day 01 <ArrowIcon /></a>
@@ -232,12 +277,22 @@ function Debrief({ completed, allComplete, progress, onReflection, onReport }: {
 
 function App() {
   const course = useCourseProgress();
+  const [activeDay, setActiveDay] = useState<CourseDay>(() => {
+    const savedDay = Number(localStorage.getItem("isaaclab-active-day-v2"));
+    return savedDay === 1 || savedDay === 2 ? savedDay : currentCourseDay;
+  });
   const [dark, setDark] = useState(() => localStorage.getItem("isaaclab-learn-theme") === "dark");
   const [toast, setToast] = useState("");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [report, setReport] = useState("");
 
   useEffect(() => { document.documentElement.dataset.theme = dark ? "dark" : "light"; localStorage.setItem("isaaclab-learn-theme", dark ? "dark" : "light"); }, [dark]);
+  useEffect(() => { document.title = `Isaac Lab 学习 · Day ${String(activeDay).padStart(2, "0")}`; }, [activeDay]);
+  const selectDay = (day: CourseDay) => {
+    setActiveDay(day);
+    localStorage.setItem("isaaclab-active-day-v2", String(day));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const notify = (message: string) => { setToast(message); window.setTimeout(() => setToast(""), 1800); };
   const buildReport = () => {
     const text = `# Isaac Lab 学习报告 · Day 01\n\n- 完成度：${course.completed}/${taskIds.length}（${course.percentage}%）\n- 测验：${course.progress.quizScore ?? 0}/3\n- 理解程度：${course.progress.confidence}/5\n- 最大卡点：${difficultyLabels[course.progress.difficulty]}\n- 学习笔记：${course.progress.notes.trim() || "暂无"}\n\n请根据这份报告为我设计 Day 02。如果掌握不牢，请先安排巩固；如果掌握良好，再进入 USD Stage、Prim 和生成第一个物体。`;
@@ -252,12 +307,12 @@ function App() {
   return (
     <>
       <a className="skip-link" href="#lesson">跳到课程内容</a>
-      <Header dark={dark} onTheme={() => setDark((value) => !value)} />
-      <main id="top">
+      <Header dark={dark} activeDay={activeDay} onTheme={() => setDark((value) => !value)} onSelectDay={selectDay} />
+      {activeDay === 2 ? <Day02 notify={notify} /> : <main id="top">
         <Hero percentage={course.percentage} />
         <section className="course-meta" id="overview"><div><span>COURSE</span><strong>Isaac Lab 从零开始</strong></div><div><span>LOCAL VERSION</span><strong>3.0.0 Beta 2</strong></div><div><span>ENVIRONMENT</span><strong>Python 3.12 · Isaac Sim 6.0</strong></div><div><span>MODE</span><strong>滚动式 · 按进度生成</strong></div></section>
         <section className="today-map section-shell">
-          <SectionHeading aside="每一步都有明确的“完成证据”。遇到问题先记录，不必为了追赶计划跳过理解。"><p className="kicker">TODAY'S FLIGHT PLAN</p><h2>今天只走四步</h2></SectionHeading>
+          <SectionHeading aside="Day 01 只建立一个可靠的最小闭环。每一步都有明确的完成证据，遇到问题先记录，不必跳过理解。"><p className="kicker">DAY 01 / LEARNING PATH</p><h2>Day 01 · 建立最小仿真闭环</h2></SectionHeading>
           <div className="map-grid">{missionSteps.map((step) => <article className="map-card" key={step.number}><span>{step.number}</span><div><small>{step.time}</small><h3>{step.title}</h3><p>{step.text}</p></div></article>)}</div>
         </section>
         <section className="lesson-layout section-shell" id="lesson">
@@ -271,8 +326,8 @@ function App() {
           </div>
         </section>
         <Debrief completed={course.completed} allComplete={course.allComplete} progress={course.progress} onReflection={course.setReflection} onReport={buildReport} />
-      </main>
-      <footer><div className="footer-brand">ISAAC LAB <b>学习舱</b></div><p>为你的本地环境定制 · 课程会随着实践持续生长</p><a href="https://isaac-sim.github.io/IsaacLab/develop/" target="_blank" rel="noreferrer">官方文档 ↗</a></footer>
+      </main>}
+      <footer><div className="footer-brand">ISAAC LAB <b>学习</b></div><p>为你的本地环境定制 · 课程会随着实践持续生长</p><a href="https://isaac-sim.github.io/IsaacLab/develop/" target="_blank" rel="noreferrer">官方文档 ↗</a></footer>
       <dialog ref={dialogRef}><div className="dialog-head"><div><p>DAY 01 / DEBRIEF</p><h2>学习报告已生成</h2></div><button className="icon-button" type="button" onClick={() => dialogRef.current?.close()}>×</button></div><p>复制下面的报告并发给我，我会据此设计 Day 02。</p><textarea rows={14} readOnly value={report} /><div className="dialog-actions"><button className="button secondary" type="button" onClick={downloadReport}>下载 .md</button><button className="button primary" type="button" onClick={copyReport}>复制学习报告</button></div></dialog>
       <div className={`toast ${toast ? "show" : ""}`} role="status">{toast}</div>
     </>
