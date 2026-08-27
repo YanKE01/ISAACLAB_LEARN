@@ -5,6 +5,7 @@ import {
   type Day02Difficulty,
   type Day02TaskId,
 } from "../hooks/useDay02Progress";
+import day02LabSource from "../../labs/day02_spawn_prims.py?raw";
 
 const labPath = "/home/yanke/project/isaaclab_learn/labs/day02_spawn_prims.py";
 const labDownloadUrl = new URL("../../labs/day02_spawn_prims.py", import.meta.url).href;
@@ -132,7 +133,7 @@ export default function Day02({ notify }: Day02Props) {
             <p className="eyebrow"><span /> CURRENT LESSON · 当前课程</p>
             <h1><span className="day-heading"><b>DAY</b> 02 <small>第二天</small></span>把第一个物体<br /><em>放进世界。</em></h1>
             <p className="hero-lead">你已经会启动和推进仿真。今天给空场景加入结构：认识 USD Stage 与 Prim，用配置描述物体，再亲眼观察一个刚体方块落到地面。</p>
-            <div className="hero-actions"><a className="button primary" href="#lesson">开始 Day 02 <ArrowIcon /></a><span className="time-chip"><b>85</b> 分钟 · 4 个小节</span></div>
+            <div className="hero-actions"><a className="button primary" href="#lesson">开始 Day 02 <ArrowIcon /></a><span className="time-chip"><b>90</b> 分钟 · 4 个小节</span></div>
           </div>
           <aside className="hero-panel" aria-label="Day 02 学习进度">
             <div className="panel-top"><span>MISSION / 02</span><span className="status-dot">ACTIVE</span></div>
@@ -143,12 +144,12 @@ export default function Day02({ notify }: Day02Props) {
           </aside>
         </section>
 
-        <section className="course-meta" id="overview"><div><span>CURRENT DAY</span><strong>Day 02 · USD 与 Prim</strong></div><div><span>PREREQUISITE</span><strong>Day 01 · 已完成</strong></div><div><span>LAB TARGET</span><strong>生成一个刚体方块</strong></div><div><span>DURATION</span><strong>约 85 分钟</strong></div></section>
+        <section className="course-meta" id="overview"><div><span>CURRENT DAY</span><strong>Day 02 · USD 与 Prim</strong></div><div><span>PREREQUISITE</span><strong>Day 01 · 已完成</strong></div><div><span>LAB TARGET</span><strong>生成一个刚体方块</strong></div><div><span>DURATION</span><strong>约 90 分钟</strong></div></section>
 
         <section className="today-map section-shell">
           <div className="section-heading"><div><p className="kicker">DAY 02 / LEARNING PATH</p><h2>从空场景到第一个 Prim</h2></div><p>沿用 Day 01 的生命周期，只在 <code>reset()</code> 之前加入场景设计。今天不碰机器人和强化学习。</p></div>
           <div className="map-grid">
-            <article className="map-card"><span>01</span><div><small>15 MIN</small><h3>认识 USD</h3><p>理解 Stage、Prim 与绝对路径。</p></div></article>
+            <article className="map-card"><span>01</span><div><small>20 MIN</small><h3>URDF → USD</h3><p>区分机器人运动学树与场景树。</p></div></article>
             <article className="map-card"><span>02</span><div><small>20 MIN</small><h3>读懂生成</h3><p>区分配置对象与生成函数。</p></div></article>
             <article className="map-card"><span>03</span><div><small>25 MIN</small><h3>运行实验</h3><p>生成地面、灯光与刚体方块。</p></div></article>
             <article className="map-card"><span>04</span><div><small>25 MIN</small><h3>做两次修改</h3><p>改变颜色与初始位置并验证。</p></div></article>
@@ -158,13 +159,49 @@ export default function Day02({ notify }: Day02Props) {
         <section className="lesson-layout section-shell" id="lesson">
           <aside className="lesson-nav">
             <div className="lesson-nav-head"><span>DAY 02</span><strong>{course.completed} / {day02TaskIds.length}</strong></div>
-            <ol><li><a href="#day02-part-1"><span>01</span>Stage 与 Prim</a></li><li><a href="#day02-part-2"><span>02</span>配置驱动生成</a></li><li><a href="#day02-part-3"><span>03</span>运行方块实验</a></li><li><a href="#day02-part-4"><span>04</span>修改并验证</a></li><li><a href="#checkpoint"><span>✓</span>今日检查点</a></li></ol>
+            <ol><li><a href="#day02-part-1"><span>01</span>URDF、USD 与 Prim</a></li><li><a href="#day02-part-2"><span>02</span>配置驱动生成</a></li><li><a href="#day02-part-3"><span>03</span>运行方块实验</a></li><li><a href="#day02-part-4"><span>04</span>修改并验证</a></li><li><a href="#checkpoint"><span>✓</span>今日检查点</a></li></ol>
             <div className="nav-note"><span>今日主线</span><p>Stage 是世界，Prim 是节点，路径是地址。</p></div>
           </aside>
 
           <div className="lesson-content">
             <article className="lesson-part" id="day02-part-1">
-              <LessonHeader number="01" meta="15 MIN · CONCEPT" title="Stage、Prim 与路径" />
+              <LessonHeader number="01" meta="20 MIN · CONCEPT" title="URDF、USD 与两种“树”" />
+              <div className="lesson-question">
+                <span>FROM YOUR QUESTION</span>
+                <h3>“我们以前用 URDF 描述机器人，USD 又是场景树，它们有什么区别？”</h3>
+                <p>它们都使用层级结构，但服务的对象和父子关系的含义并不相同。</p>
+              </div>
+              <div className="format-compare">
+                <article>
+                  <div className="format-badge">URDF</div>
+                  <p className="format-role">机器人的装配说明书</p>
+                  <code>robot → link → joint → link</code>
+                  <p>主要描述一个机器人的连杆、关节、惯量、视觉和碰撞模型。父子关系通常表达明确的机械连接。</p>
+                </article>
+                <article>
+                  <div className="format-badge usd">USD</div>
+                  <p className="format-role">整个仿真实验室</p>
+                  <code>/World → Robot / Ground / Light</code>
+                  <p>可以同时组织机器人、环境、相机、灯光、材质和物理属性。父子关系首先表达场景的命名空间。</p>
+                </article>
+              </div>
+              <div className="format-table-wrap">
+                <table className="format-table">
+                  <thead><tr><th>对比</th><th>URDF</th><th>USD</th></tr></thead>
+                  <tbody>
+                    <tr><th>主要范围</th><td>一个机器人机构</td><td>完整仿真世界</td></tr>
+                    <tr><th>树的含义</th><td>Link 与 Joint 的运动学树</td><td>Prim 的场景命名空间树</td></tr>
+                    <tr><th>常见内容</th><td>连杆、关节、惯量、碰撞</td><td>机器人、地面、灯光、相机、材质</td></tr>
+                    <tr><th>典型用途</th><td>ROS 与机器人模型交换</td><td>Isaac Sim 场景组合和仿真</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div className="callout warning format-warning"><b>最容易混淆的地方</b><p>USD 中一个 Prim 位于另一个 Prim 下面，并不自动表示它们通过机械关节连接。关节和刚体行为需要额外的 USD Physics / PhysX 属性与关系来定义。</p></div>
+              <div className="asset-pipeline">
+                <span>ISAAC LAB 中的机器人工作流</span>
+                <div className="pipeline-steps"><b>URDF<br /><small>机器人源文件</small></b><i>→</i><b>URDF Importer<br /><small>导入或转换</small></b><i>→</i><b>USD Asset<br /><small>仿真资产</small></b><i>→</i><b>Robot Prim<br /><small>/World/.../Robot</small></b><i>→</i><b>Articulation<br /><small>Isaac Lab 控制接口</small></b></div>
+                <p>可以用 <code>UrdfFileCfg</code> 让导入器处理 URDF，也可以提前转换后用 <code>UsdFileCfg</code> 加载。无论入口是哪一种，机器人进入仿真后都会成为 Stage 中的一组 Prim。</p>
+              </div>
               <p className="lead-copy">USD Stage 可以理解成一棵场景树；每个物体或分组都是一个 Prim，并通过唯一的绝对路径定位。</p>
               <div className="usd-tree" aria-label="USD Prim 层级">
                 <div><span className="tree-path root">/World</span><b>Stage 的默认根节点</b></div>
@@ -174,7 +211,7 @@ export default function Day02({ notify }: Day02Props) {
                 <div className="tree-grandchild"><span className="tree-path accent-path">/World/Lab/Cube</span><b>今天生成的方块 Prim</b></div>
               </div>
               <div className="callout"><b>路径就是身份</b><p><code>/World/Lab/Cube</code> 不是文件路径，而是 Prim 在 Stage 场景树中的地址。斜杠表示父子层级。</p></div>
-              <Day02Task id="usd-model" checked={tasks["usd-model"]} onToggle={course.toggleTask} title="我能解释 Stage 与 Prim 的关系" detail="Stage 是场景容器；Prim 是其中的节点。" />
+              <Day02Task id="usd-model" checked={tasks["usd-model"]} onToggle={course.toggleTask} title="我能区分 URDF 运动学树与 USD 场景树" detail="URDF 主要描述机器人机构；USD 组织完整世界，机器人只是其中一棵 Prim 子树。" />
               <Day02Task id="prim-path" checked={tasks["prim-path"]} onToggle={course.toggleTask} title={<>我能读懂 <code>/World/Lab/Cube</code> 的层级</>} detail="Cube 位于 Lab 下，Lab 位于 World 下。" />
             </article>
 
@@ -183,9 +220,14 @@ export default function Day02({ notify }: Day02Props) {
               <p>Isaac Lab 常用“配置对象 + 生成函数”来创建 Prim。先描述它是什么，再决定把它放在哪里。</p>
               <div className="code-study single-code">
                 <div className="code-tabs"><span className="static-tab">day02_spawn_prims.py</span></div>
-                <div className="code-panel"><pre><code>{`cube_cfg = sim_utils.CuboidCfg(\n    size=(0.5, 0.5, 0.5),\n    rigid_props=sim_utils.RigidBodyPropertiesCfg(),\n    mass_props=sim_utils.MassPropertiesCfg(mass=1.0),\n    collision_props=sim_utils.CollisionPropertiesCfg(),\n    visual_material=sim_utils.PreviewSurfaceCfg(\n        diffuse_color=(0.2, 0.8, 0.3)\n    ),\n)\n\ncube_cfg.func(\n    "/World/Lab/Cube",\n    cube_cfg,\n    translation=(0.0, 0.0, 1.5),\n)`}</code></pre><p><b>读代码时分成两段</b><code>CuboidCfg</code> 描述尺寸、物理与外观；<code>cfg.func</code> 指定路径和初始位姿，真正把 Prim 放入 Stage。</p></div>
+                <div className="code-panel"><pre><code>{`cube_cfg = sim_utils.CuboidCfg(\n    # 方块在 x、y、z 方向的完整尺寸 [m]\n    size=(0.5, 0.5, 0.5),\n\n    # 启用动态刚体：方块会受到重力并产生速度\n    rigid_props=sim_utils.RigidBodyPropertiesCfg(),\n\n    # 设置质量 [kg]；惯量可根据几何与质量计算\n    mass_props=sim_utils.MassPropertiesCfg(mass=1.0),\n\n    # 添加碰撞形状，否则方块会穿过地面\n    collision_props=sim_utils.CollisionPropertiesCfg(),\n\n    # 只改变显示颜色，不影响质量与碰撞\n    visual_material=sim_utils.PreviewSurfaceCfg(\n        diffuse_color=(0.2, 0.8, 0.3)\n    ),\n)\n\n# cfg 描述“生成什么”；func 决定“生成在哪里”\ncube_cfg.func(\n    "/World/Lab/Cube",\n    cube_cfg,\n    # 初始位置 [m]：方块中心位于地面上方 1.5 m\n    translation=(0.0, 0.0, 1.5),\n)`}</code></pre><p><b>读代码时分成两段</b><code>CuboidCfg</code> 描述尺寸、物理与外观；<code>cfg.func</code> 指定路径和初始位姿，真正把 Prim 放入 Stage。</p></div>
               </div>
-              <div className="property-grid"><div><span>SIZE</span><b>几何尺寸</b></div><div><span>RIGID</span><b>参与刚体动力学</b></div><div><span>COLLISION</span><b>能够发生碰撞</b></div><div><span>MATERIAL</span><b>决定表面颜色</b></div></div>
+              <div className="property-grid"><div><span>SIZE</span><b>定义几何尺寸 [m]</b></div><div><span>RIGID PROPS</span><b>启用动态刚体行为</b></div><div><span>MASS PROPS</span><b>设置质量与惯量依据</b></div><div><span>COLLISION PROPS</span><b>添加可碰撞形状</b></div><div><span>VISUAL MATERIAL</span><b>只决定显示外观</b></div><div><span>CFG.FUNC</span><b>在指定路径生成 Prim</b></div></div>
+              <details className="full-source">
+                <summary><span><b>完整带注释脚本</b><small>内容直接读取自 labs/day02_spawn_prims.py</small></span><i>展开源码</i></summary>
+                <div className="full-source-head"><span>FULL SOURCE · PYTHON</span><button type="button" onClick={async () => { await navigator.clipboard.writeText(day02LabSource); notify("完整脚本已复制"); }}>复制完整代码</button></div>
+                <pre><code>{day02LabSource}</code></pre>
+              </details>
               <Day02Task id="config-spawn" checked={tasks["config-spawn"]} onToggle={course.toggleTask} title="我能区分配置与生成两个步骤" detail="配置负责描述；func 负责在指定路径创建。" />
             </article>
 
